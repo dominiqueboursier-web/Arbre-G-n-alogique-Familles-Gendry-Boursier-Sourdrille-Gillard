@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arbre Généalogique — Famille Gendry-Boursier-Gillard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f0e8;--paper:#fdf8f0;--ink:#2c2416;--ink-light:#6b5a3e;--sepia:#8b6914;--sepia-light:#c4a35a;--line:#a09070;--div:#c4b890}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'EB Garamond',Georgia,serif;color:var(--ink);min-height:100vh}
+header{background:var(--ink);color:var(--paper);padding:1.5rem 2rem;border-bottom:3px solid var(--sepia)}
+header h1{font-family:'Playfair Display',serif;font-size:1.7rem;margin-bottom:0.2rem}
+header p{font-style:italic;color:var(--sepia-light);font-size:0.9rem}
+.legend-bar{display:flex;gap:1rem;flex-wrap:wrap;padding:0.6rem 1.5rem;background:var(--paper);border-bottom:1px solid var(--div);font-size:0.8rem;align-items:center}
+.leg{display:flex;align-items:center;gap:5px}
+.ld{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(0,0,0,0.2);flex-shrink:0}
+.scroll-wrap{overflow:auto;padding:1.5rem;max-height:calc(100vh - 145px)}
+svg{display:block}
+.tip{position:fixed;background:var(--paper);border:1px solid var(--sepia-light);border-radius:6px;padding:12px 16px;font-size:12.5px;font-family:'EB Garamond',serif;color:var(--ink);display:none;z-index:999;min-width:220px;max-width:300px;line-height:1.7;pointer-events:none;box-shadow:0 4px 20px rgba(44,36,22,0.15)}
+.tip strong{font-family:'Playfair Display',serif;font-size:13px;display:block;margin-bottom:3px;color:var(--sepia)}
+.disc{padding:0.5rem 1.5rem;background:#fdf3d0;border-top:1px solid var(--sepia-light);font-size:0.73rem;font-style:italic;color:var(--ink-light)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Arbre Généalogique — Familles Gendry · Boursier · Sourdrille · Gillard</h1>
+  <p>Mayenne, Ille-et-Vilaine, Maine-et-Loire — ~1735 à 2018 — 9 générations — Sources : AD53, AD35, Mairie de Laval, manuscrits familiaux</p>
+</header>
+<div class="legend-bar">
+  <span style="font-family:'Playfair Display',serif;color:var(--sepia)">Légende :</span>
+  <div class="leg"><div class="ld" style="background:#c8dff5"></div>Homme</div>
+  <div class="leg"><div class="ld" style="background:#f5d5e0"></div>Femme</div>
+  <div class="leg"><div class="ld" style="background:#e0ddd5"></div>Collatéral</div>
+  <div class="leg"><div class="ld" style="background:#d4eab8"></div>Source archivée ✦</div>
+  <div class="leg"><div class="ld" style="background:#e8d4f0"></div>Branche Gillard</div>
+  <div class="leg"><div style="width:28px;height:2px;background:#8b6914;border-top:1px dashed #8b6914"></div>Cousins germains</div>
+  <div class="leg"><div style="width:28px;height:2px;background:#b08070;border-top:1px dashed #b08070"></div>Union dissoute</div>
+  <span style="margin-left:auto;font-style:italic;color:var(--ink-light)">Survolez pour les détails</span>
+</div>
+<div class="scroll-wrap">
+  <svg id="tree" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div class="tip" id="tip"></div>
+<div class="disc">✦ Sources : AD Mayenne (AD53), AD Ille-et-Vilaine (AD35) — Actes d'état civil, recensements 1861–1936, fiches militaires — Mairie de Laval — Bible de Saga Boursier — Arbre manuscrit famille Gillard</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const W=108,H=62,RX=6;
+const SVGW=2400,SVGH=1200;
+
+const GENS=[
+  {label:'Gén. I  (~1735–1808)',y:14},
+  {label:'Gén. II  (~1816–1837)',y:112},
+  {label:'Gén. III  (1842–1870)',y:210},
+  {label:'Gén. IV  (1870–1898)',y:308},
+  {label:'Gén. V  (1888–1909)',y:410},
+  {label:'Gén. VI  (1920–1931)',y:512},
+  {label:'Gén. VII  (1957–1962)',y:610},
+  {label:'Gén. VIII  (1984–2018)',y:746},
+  {label:'Gén. IX  (1990–)',y:886},
+];
+
+// color helpers
+function fc(p){
+  if(p.gill)return'#e8d4f0';
+  if(p.a)return'#d4eab8';
+  if(p.side)return'#e0ddd5';
+  return p.s==='m'?'#c8dff5':'#f5d5e0';
+}
+function sc(p){
+  if(p.gill)return'#8040a0';
+  if(p.a)return'#5a9030';
+  if(p.side)return'#9a9080';
+  return p.s==='m'?'#4a7ab5':'#c06080';
+}
+function tc(p){
+  if(p.gill)return'#5a1a8a';
+  if(p.a)return'#2a5a0a';
+  if(p.side)return'#4a4035';
+  return p.s==='m'?'#1a4a7a':'#7a1a3a';
+}
+function uc(p){
+  if(p.gill)return'#6a2a9a';
+  if(p.a)return'#3a7010';
+  if(p.side)return'#6a6050';
+  return p.s==='m'?'#2a5a9a':'#8a2a4a';
+}
+
+const people=[
+  // ── GEN 0 : Souches ──────────────────────────────────────────
+  // Gillard
+  {id:50,p:'Jean',n:'Gillard',b:'1735',d:'4 jan. 1784',l:'Chazé-sur-Argos (Maine-et-Loire)',i:'Grêleur à la Goulerie de Chazé-sur-Argos\nDécédé à 85 ans le 4 jan. 1784\n[Arbre manuscrit Gillard]',g:0,x:220,s:'m',gill:true},
+  {id:51,p:'Jeanne',n:'Tardif',b:'?',l:'Chazé-sur-Argos',i:'Épouse de Jean Gillard\n[Arbre manuscrit Gillard]',g:0,x:338,s:'f',gill:true},
+  // Gendry
+  {id:1,p:'Louis',n:'Gendry',b:'~1816',d:'1er jan. 1881',l:'Boqueleau → Defleurière, Méral',i:'Laboureur/cultivateur\nIllettré — ne sait pas signer\n45 ans au recensement 1861\nDécédé à la Defleurière, Méral\n[Archive : décès 1881 + recensements]',g:1,x:960,s:'m',a:true},
+  {id:2,p:'Perrine',n:'Rousseau',b:'~1816',l:'Balfohy (Mayenne)',i:'Cultivatrice\nDécédée à Méral\n[Recensements 1861, 1872, 1876]',g:1,x:1080,s:'f'},
+  // Boursier
+  {id:3,p:'François',n:'Boursier',b:'~1827',l:'Noyal-sur-Vilaine (I&V)',i:'Cultivateur propriétaire\nDomicile : le Chêne Creux\n[Archive : acte naissance Marie 1874]',g:1,x:1560,s:'m',a:true},
+  {id:4,p:'Julienne',n:'Bouillault',b:'~1837',l:'Noyal-sur-Vilaine (I&V)',i:'Cultivatrice, ménagère\n[Archive : AD35 + fiche militaire]',g:1,x:1680,s:'f',a:true},
+
+  // ── GEN 1 : André Gillard ──────────────────────────────────
+  {id:52,p:'André',n:'Gillard',b:'24 nov. 1769',l:'Chazé-sur-Argos (Maine-et-Loire)',i:'Grêleur au bourg\nTireur de grains à la main\nou avec 1 van à rouen\n23 Floréal An 5\nParents : André Le Nan et Fauillet\n[Arbre manuscrit Gillard]',g:1,x:220,s:'m',gill:true},
+  {id:53,p:'Pirrine',n:'Le Nan',b:'?',l:'Chazé-sur-Argos',i:'Épouse d\'André Gillard\n[Arbre manuscrit Gillard]',g:1,x:338,s:'f',gill:true},
+
+  // ── GEN 2 : Jn Gillard + enfants Gendry ───────────────────
+  {id:54,p:'Jean (Jn)',n:'Gillard',b:'1776',l:'→ Louroux (Maine-et-Loire)',i:'Grêleur\nVenu au Louroux en 1826\nÉpouse Ine Péan\n[Arbre manuscrit Gillard]',g:2,x:170,s:'m',gill:true},
+  {id:55,p:'Ine',n:'Péan',b:'~1780',l:'?',i:'Épouse de Jean (Jn) Gillard\n[Arbre manuscrit Gillard]',g:2,x:288,s:'f',gill:true},
+  // Gendry côté collatéral
+  {id:40,p:'Louis',n:'Gendry fils',b:'~1842',l:'Defleurière, Méral',i:'Fils aîné de Louis & Perrine\nCultivateur, 19 ans en 1861\n[Recensement 1861]',g:2,x:820,s:'m',side:true,a:true},
+  {id:6,p:'Eugène Baptiste',n:'Gendry',b:'21 juin 1842',d:'26 sept. 1903',l:'Laubrières → Méral → Beaulieu',i:'Laboureur puis journalier\nIllettré — ne sait pas signer\nDomiciles : Defleurière, Roche de Bretagne\nErmitage, la Carrière (Beaulieu)\n[Archive : naissance 1842 + décès 1903]',g:2,x:960,s:'m',a:true},
+  {id:7,p:'Jeanne Marie',n:'Besneux',b:'~1849',l:'Moulin (Ille-et-Vilaine)',i:'Journalière, veuve en 1903\nSœur d\'Alexis Besneux\n[Archive : actes naissances enfants]',g:2,x:1080,s:'f'},
+  {id:41,p:'Pierre',n:'Gendry',b:'~1844',l:'Defleurière, Méral',i:'Fils de Louis & Perrine\n17 ans en 1861\n[Recensement 1861]',g:2,x:1190,s:'m',side:true,a:true},
+  {id:5,p:'Auguste',n:'Gendry',b:'~1849',l:'Defleurière, Méral',i:'Fils de Louis & Perrine\n12 ans en 1861\nÉpouse Rosalie Aillard\n[Recensements 1861, 1872, 1876]',g:2,x:1300,s:'m',side:true,a:true},
+  // Boursier
+  {id:8,p:'Auguste Joseph',n:'Boursier',b:'17 juil. 1865',d:'~1930',l:'Noyal-sur-Vilaine → Laval',i:'Auguste le Rouge\n1m66 — Yeux gris clair\n24e Régiment de Dragons\nCertificat bonne conduite refusé !\nMilitant, maraîcher, cavalier\n[Fiche militaire matricule n°135]',g:2,x:1520,s:'m',a:true},
+  {id:9,p:'Marie Augustine',n:'Boursier',b:'25 août 1874',l:'Noyal-sur-Vilaine (Chêne Creux)',i:'Sœur d\'Auguste le Rouge\nÉpouse Julien Sourdrille (1869, Brécé)\nferme de Hédé, Domloup\n[Archive : acte n°41 + recensements]',g:2,x:1720,s:'f',a:true},
+  {id:30,p:'Julien',n:'Sourdrille',b:'1869',l:'Brécé (I&V)',i:'Cultivateur, fermier\nle Pâtis, Brécé → ferme de Hédé, Domloup\n[Archive : actes naissances + recensements]',g:2,x:1840,s:'m',a:true},
+  {id:10,p:'Jules Pierre Ange',n:'Boursier',b:'~1878',l:'Noyal-sur-Vilaine',i:'Frère d\'Auguste le Rouge\nCultivateur au Chêne Creux\nÉpouse Jay Victoire Julienne Marie\n[Archive : naissances 1907 et 1909]',g:2,x:2000,s:'m',side:true,a:true},
+
+  // ── GEN 3 : Jean Gillard 1800 + enfants Gendry-Besneux ────
+  {id:56,p:'Jean',n:'Gillard',b:'1800',l:'Louroux (Maine-et-Loire)',i:'Grêleur au Louroux\nNé à Chazé — 5 Prairial An VIII\nPère : Jean Jallu, laboureur 59 ans\nMère : Jeanne Tusseau 25 ans\n[Arbre manuscrit Gillard]',g:3,x:170,s:'m',gill:true},
+  {id:57,p:'Jeanne',n:'Jallu',b:'1809',l:'Louroux',i:'Épouse de Jean Gillard\n[Arbre manuscrit Gillard]',g:3,x:288,s:'f',gill:true},
+  // enfants Gendry
+  {id:11,p:'Marie Eugénie',n:'Gendry',b:'8 nov. 1870',l:'Méral → Montjean → Laval',i:'Fille aînée d\'Eugène Baptiste\nMeneuse de grève à Laval 1903\nMariée le 30 mai 1893 à Montjean\navec Auguste Joseph Boursier\n[Archive : naissance + mariage 1893]',g:3,x:820,s:'f',a:true},
+  {id:12,p:'Eugène Pierre',n:'Gendry',b:'28 mars 1872',d:'13 mars 1906',l:'Defleurière → St-Cyr-la-Gravelais',i:'Marié 16 nov. 1901 à St-Cyr\navec Jallé Alphonsine Louise\nDécédé à 34 ans\n[Archive : naissance 1872]',g:3,x:940,s:'m',a:true},
+  {id:20,p:'Alphonsine Louise',n:'Jallé',b:'?',l:'St-Cyr-la-Gravelais',i:'Épouse d\'Eugène Pierre Gendry\nMariée le 16 novembre 1901',g:3,x:1052,s:'f'},
+  {id:13,p:'Clarisse Louise',n:'Gendry',b:'1876',l:'Méral → Trouville',i:'Mariée à Trouville en 1904\navec Pierre Émile Lamoricière\n[Archive : naissance 1876]',g:3,x:1158,s:'f',a:true},
+  {id:21,p:'Pierre Émile',n:'Lamoricière',b:'?',l:'?',i:'Époux de Clarisse Louise Gendry\nMarié à Trouville en 1904',g:3,x:1268,s:'m'},
+  {id:14,p:'Armandine Eugénie',n:'Gendry',b:'15 jan. 1878',l:'Roche de Bretagne, Méral',i:'Armandine Eugénie Perrine\nMariée à Honfleur avec un Guézenec\n[Archive : naissance 1878]',g:3,x:1374,s:'f',a:true},
+  {id:15,p:'Rosalie Thérèse',n:'Gendry',b:'15 août 1880',d:'11 nov. 1968',l:'Ermitage, Méral → Laval',i:'Décédée à Laval à 88 ans\n[Archive : naissance 1880]',g:3,x:1476,s:'f',a:true},
+  {id:16,p:'Benjamin Auguste',n:'Gendry',b:'23 juil. 1885',l:'Ermitage, Méral',i:'6e enfant d\'Eugène Baptiste\n[Archive : naissance 1885]',g:3,x:1572,s:'m',a:true},
+  {id:35,p:'Théophile',n:'Gendry',b:'~1888',l:'Beaulieu (Mayenne)',i:'7e enfant d\'Eugène Baptiste\nNé à la Carrière, Beaulieu\n[Recensements 1891 et 1896]',g:3,x:1668,s:'m',a:true},
+  // Sourdrille
+  {id:31,p:'Marie Ange',n:'Sourdrille',b:'25 juin 1898',l:'Brécé (I&V) — le Pâtis',i:'Fille de Julien Sourdrille & Marie Augustine Boursier\nNièce d\'Auguste le Rouge\n⚭ COUSINS GERMAINS avec Auguste Eugène\nMariée le 11 mai 1920 à Domloup\nDécédée à Laval\n[Archive : naissance 1898 + mariage 1920]',g:3,x:1800,s:'f',a:true},
+  {id:32,p:'Julien',n:'Sourdrille',b:'29 mars 1901',l:'Brécé (I&V)',i:'Fils de Julien Sourdrille & Marie Augustine\nReprend la ferme de Hédé, Domloup\nÉpouse Angèle Châtel\n[Recensements 1906 et 1936]',g:3,x:1930,s:'m',side:true,a:true},
+  {id:33,p:'Jean Marie Ange Léon',n:'Sourdrille',b:'2 avril 1906',l:'Brécé — le Pâtis',i:'Fils de Julien Sourdrille & Marie Augustine\nDécédé à Domloup\n[Archive : acte naissance n°5]',g:3,x:2060,s:'m',side:true,a:true},
+  {id:22,p:'Léontine Victoire',n:'Boursier',b:'14 avril 1909',d:'8 fév. 1987',l:'Noyal-sur-Vilaine',i:'Fille de Jules Pierre Ange & Jay Victoire\nDécédée à Noyal-sur-Vilaine\n[Archive : naissance 1909]',g:3,x:2190,s:'f',side:true,a:true},
+
+  // ── GEN 4 : Henri Gillard 1836 + Auguste Eugène Boursier ──
+  {id:58,p:'Henri',n:'Gillard',b:'1836',d:'1915',l:'Louroux (Maine-et-Loire)',i:'7 enfants Gillard-Jallu\n[Arbre manuscrit Gillard]',g:4,x:170,s:'m',gill:true},
+  {id:59,p:'Aimée',n:'Verger',b:'1836',d:'1926',l:'?',i:'Épouse de Henri Gillard\n[Arbre manuscrit Gillard]',g:4,x:288,s:'f',gill:true},
+  {id:17,p:'Auguste Eugène',n:'Boursier',b:'24 juin 1895',d:'2 juin 1974',l:'Laval, rue de Bornes',i:'Fils d\'Auguste Joseph & Marie Eugénie Gendry\nHorticulteur, musicien (euphonium)\nSoldat (genoux détruits)\nMarié le 11 mai 1920 à Domloup\navec Marie Ange Sourdrille (cousine germaine !)\n[Archive : acte naissance n°377, Laval 1895]',g:4,x:1280,s:'m',a:true},
+  {id:28,p:'Marie Ange',n:'Sourdrille',b:'25 juin 1898',d:'?',l:'Brécé → Domloup → Laval',i:'Épouse d\'Auguste Eugène Boursier\n⚭ Cousine germaine d\'Auguste Eugène\nMariée le 11 mai 1920 à Domloup\nDécédée à Laval\n[Archive : naissance 1898 + mariage 1920]',g:4,x:1400,s:'f',a:true},
+
+  // ── GEN 5 : Henri Gillard 1888 + Auguste Julien Robert ───
+  {id:60,p:'Henri',n:'Gillard',b:'1888',l:'Louroux → Lourouxe-Béconnais',i:'Fils de Henri Gillard (1836) & Aimée Verger\nÉpouse M.L. Livenais\n[Arbre manuscrit Gillard]',g:5,x:170,s:'m',gill:true},
+  {id:61,p:'M.L.',n:'Livenais',b:'1912',l:'?',i:'Épouse de Henri Gillard\n[Arbre manuscrit Gillard]',g:5,x:288,s:'f',gill:true},
+  {id:19,p:'Auguste Julien Robert',n:'Boursier',b:'5 juin 1929',l:'Laval (Mayenne)',i:'Fils d\'Auguste Eugène & Marie Ange Sourdrille\nHorticulteur maraîcher à Laval\n[Archive : acte naissance Dominique 1962]',g:5,x:1280,s:'m',a:true},
+  {id:18,p:'Andrée Thérèse',n:'Gillard',b:'2 fév. 1928',l:'Lourouxe-Béconnais (Maine-et-Loire)',i:'Fille de Henri Gillard & M.L. Livenais\nÉpouse d\'Auguste Julien Robert Boursier\nNée au Lourouxe-Béconnais\n[Archive : acte naissance Dominique 1962\n+ arbre manuscrit Gillard]',g:5,x:1400,s:'f',a:true,gill:true},
+
+  // ── GEN 6 : enfants Auguste Julien Robert & Andrée ────────
+  {id:36,p:'Marie Andrée',n:'Boursier',b:'27 déc. 1957',l:'Laval (Mayenne)',i:'Fille d\'Auguste Julien Robert Boursier\net Andrée Thérèse Gillard\nSœur aînée de Dominique\nÉpouse Didier Dubeau\n[Arbre manuscrit Gillard]',g:6,x:1060,s:'f',a:true},
+  {id:37,p:'Didier',n:'Dubeau',b:'?',l:'?',i:'Époux de Marie Andrée Boursier',g:6,x:1174,s:'m'},
+  {id:24,p:'Dominique Auguste André',n:'Boursier',b:'24 avril 1962',l:'22 rue de l\'Huisserie, Laval',i:'Fils d\'Auguste Julien Robert Boursier\net Andrée Thérèse Gillard\n3 unions :\n① Isabelle Lefevre (mar. 1984, div. 2006)\n② Honglei Zhang (mar. 2012, div. 2016)\n③ Yan Li (mar. 30 oct. 2018, Jinan, Chine)\n[Archive : acte naissance n°482, Laval 1962]',g:6,x:1400,s:'m',a:true},
+  {id:62,p:'Marie Christine',n:'Boursier',b:'?',l:'Nantes',i:'Fille d\'Auguste Julien Robert Boursier\net Andrée Thérèse Gillard\nÉpouse Esnou / Daniel Mélard\n[Arbre manuscrit Gillard]',g:6,x:1570,s:'f'},
+  {id:63,p:'Béatrice',n:'Boursier',b:'1962',l:'?',i:'Fille d\'Auguste Julien Robert Boursier\net Andrée Thérèse Gillard\nÉpouse Mr Léonache\n[Arbre manuscrit Gillard]',g:6,x:1700,s:'f'},
+
+  // ── GEN 7 : unions Dominique + enfants Marie Andrée ──────
+  {id:38,p:'Nathalie',n:'Dubeau',b:'1992',l:'?',i:'Fille de Didier Dubeau\net Marie Andrée Boursier\nNièce de Dominique Boursier\n[Arbre manuscrit Gillard]',g:7,x:960,s:'f'},
+  {id:64,p:'Clément',n:'Dubeau',b:'1990',l:'?',i:'Fils de Didier Dubeau\net Marie Andrée Boursier\nNeveu de Dominique Boursier\n[Arbre manuscrit Gillard]',g:7,x:1075,s:'m'},
+  {id:65,p:'Lucile',n:'Dubeau',b:'1993',l:'?',i:'Fille de Didier Dubeau\net Marie Andrée Boursier\n[Arbre manuscrit Gillard]',g:7,x:1185,s:'f'},
+  {id:25,p:'Isabelle Huguette',n:'Lefevre',b:'?',l:'?',i:'1re épouse de Dominique Boursier\nMariée le 1er sept. 1984 à Aron\nDivorcée le 24 août 2006\n(jugement TGI Laval, 27 mars 2006)',g:7,x:1310,s:'f'},
+  {id:26,p:'Honglei',n:'Zhang',b:'?',l:'Chine',i:'2e épouse de Dominique Boursier\nMariée le 9 fév. 2012 à Changchun\n(Province du Jilin, Chine)\nDivorcée en 2016',g:7,x:1480,s:'f',a:true},
+  {id:27,p:'Yan',n:'Li',b:'25 avril 1974',l:'Shangzhi, Heilongjiang (Chine)',i:'3e épouse de Dominique Boursier\nFille de Fengyu Li et Futian Chen\nMariée le 30 oct. 2018 à Jinan (Shandong)\n[Archive : acte mariage 2018]',g:7,x:1660,s:'f',a:true},
+
+  // ── GEN 8 : Clément Boursier ─────────────────────────────
+  {id:39,p:'Clément Antoine Benjamin',n:'Boursier',b:'19 avril 1990',l:'?',i:'Fils de Dominique Auguste André Boursier\net Isabelle Huguette Lefevre\n[Acte naissance Dominique 1962]',g:8,x:1395,s:'m',a:true},
+];
+
+const svg=document.getElementById('tree');
+svg.setAttribute('viewBox',`0 0 ${SVGW} ${SVGH}`);
+svg.setAttribute('width',SVGW);
+svg.setAttribute('height',SVGH);
+
+function el(tag,attrs,parent){
+  const e=document.createElementNS(NS,tag);
+  for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);
+  if(parent)parent.appendChild(e);
+  return e;
+}
+function gy(g){return GENS[g].y}
+function bot(g){return GENS[g].y+H}
+function mid(g){return GENS[g].y+H/2}
+
+el('rect',{x:0,y:0,width:SVGW,height:SVGH,fill:'#fdf8f0'},svg);
+GENS.forEach((g,i)=>{
+  el('rect',{x:0,y:g.y-4,width:SVGW,height:H+8,fill:i%2===0?'rgba(180,160,120,0.04)':'rgba(180,160,120,0.02)'},svg);
+});
+
+const cG=el('g',{},svg),nG=el('g',{},svg),lG=el('g',{},svg);
+
+GENS.forEach(g=>{
+  el('text',{x:SVGW-8,y:g.y+H/2+4,'text-anchor':'end','font-family':'EB Garamond,serif','font-style':'italic','font-size':'10',fill:'#a09070'},lG).textContent=g.label;
+});
+
+// Dividers
+[[700,'← Gendry / Mayenne','Boursier · Sourdrille →'],[1100,'← Branches réunies','Gillard / Maine-et-Loire →']].forEach(([x,l,r])=>{
+  el('line',{x1:x,y1:10,x2:x,y2:900,stroke:'#c4b890','stroke-width':'0.7','stroke-dasharray':'6,4'},cG);
+  el('text',{x:x-8,y:30,'text-anchor':'end','font-family':'EB Garamond,serif','font-style':'italic','font-size':'9',fill:'#a09070'},lG).textContent=l;
+  el('text',{x:x+8,y:30,'font-family':'EB Garamond,serif','font-style':'italic','font-size':'9',fill:'#a09070'},lG).textContent=r;
+});
+
+// Gillard label
+el('text',{x:260,y:gy(0)+H/2+4,'text-anchor':'middle','font-family':'Playfair Display,serif','font-size':'10',fill:'#8040a0'},lG).textContent='Branche Gillard';
+
+const couples=[
+  {p1:50,p2:51,ch:[52]},
+  {p1:52,p2:53,ch:[54]},
+  {p1:54,p2:55,ch:[56]},
+  {p1:56,p2:57,ch:[58]},
+  {p1:58,p2:59,ch:[60]},
+  {p1:60,p2:61,ch:[18]},
+  {p1:1,p2:2,ch:[40,6,41,5]},
+  {p1:3,p2:4,ch:[8,9,10]},
+  {p1:6,p2:7,ch:[11,12,13,14,15,16,35]},
+  {p1:9,p2:30,ch:[31,32,33]},
+  {p1:12,p2:20,ch:[]},
+  {p1:13,p2:21,ch:[]},
+  {p1:8,p2:11,ch:[17]},
+  {p1:17,p2:28,ch:[19]},
+  {p1:19,p2:18,ch:[36,24,62,63]},
+  {p1:36,p2:37,ch:[38]},
+];
+
+for(const c of couples){
+  const p1=people.find(p=>p.id===c.p1),p2=people.find(p=>p.id===c.p2);
+  if(!p1||!p2)continue;
+  const y=mid(p1.g),strokeCol=p1.gill||p2.gill?'#9060b0':'#a09070';
+  el('line',{x1:p1.x,y1:y,x2:p2.x,y2:y,stroke:strokeCol,'stroke-width':'1.2','stroke-dasharray':'5,3'},cG);
+  const mx=(p1.x+p2.x)/2;
+  const kids=c.ch.map(id=>people.find(p=>p.id===id)).filter(Boolean);
+  if(kids.length>0){
+    const dy=bot(p1.g)+18;
+    el('line',{x1:mx,y1:y,x2:mx,y2:dy,stroke:strokeCol,'stroke-width':'1.2'},cG);
+    for(const ch of kids){
+      el('polyline',{points:`${mx},${dy} ${ch.x},${dy} ${ch.x},${gy(ch.g)}`,fill:'none',stroke:strokeCol,'stroke-width':'1.2'},cG);
+    }
+  }
+}
+
+// Cousins germains
+const m31=people.find(p=>p.id===31),a17=people.find(p=>p.id===17);
+el('path',{d:`M${m31.x},${mid(m31.g)} C${m31.x},${mid(m31.g)+80} ${a17.x},${gy(a17.g)-80} ${a17.x},${gy(a17.g)}`,fill:'none',stroke:'#8b6914','stroke-width':'1.4','stroke-dasharray':'7,3'},cG);
+el('text',{x:(m31.x+a17.x)/2,y:mid(m31.g)+44,'text-anchor':'middle','font-family':'EB Garamond,serif','font-style':'italic','font-size':'9',fill:'#8b6914'},lG).textContent='⚭ cousins germains — mar. 11 mai 1920, Domloup';
+
+// Dominique 3 unions
+const dom=people.find(p=>p.id===24);
+const lef=people.find(p=>p.id===25),zha=people.find(p=>p.id===26),yan=people.find(p=>p.id===27);
+const ddy=bot(dom.g)+20;
+el('line',{x1:dom.x,y1:mid(dom.g),x2:dom.x,y2:ddy,stroke:'#a09070','stroke-width':'1.1'},cG);
+[[lef,'#b08070','① mar. 1984 — div. 2006'],[zha,'#b08070','② mar. 2012 — div. 2016'],[yan,'#5a9030','③ mar. 30 oct. 2018 — Jinan 🇨🇳']].forEach(([p,col,txt])=>{
+  el('polyline',{points:`${dom.x},${ddy} ${p.x},${ddy} ${p.x},${gy(7)}`,fill:'none',stroke:col,'stroke-width': p===yan?'1.4':'1','stroke-dasharray':'5,3'},cG);
+  el('text',{x:(dom.x+p.x)/2,y:p===zha?gy(7)-7:ddy-5,'text-anchor':'middle','font-family':'EB Garamond,serif','font-style':'italic','font-size':'8.5',fill:col},lG).textContent=txt;
+});
+
+// Clément fils de Dominique + Isabelle
+const clem=people.find(p=>p.id===39);
+el('line',{x1:lef.x,y1:bot(7),x2:lef.x,y2:bot(7)+20,stroke:'#a09070','stroke-width':'1.1'},cG);
+el('polyline',{points:`${lef.x},${bot(7)+20} ${clem.x},${bot(7)+20} ${clem.x},${gy(8)}`,fill:'none',stroke:'#a09070','stroke-width':'1.1'},cG);
+
+// Marriage notes
+[
+  {x:876,y:bot(3)+13,t:'mar. 30 mai 1893 — Montjean'},
+  {x:996,y:bot(3)+13,t:'mar. 16 nov. 1901 — St-Cyr'},
+  {x:1213,y:bot(3)+13,t:'mar. 1904 — Trouville'},
+  {x:1374,y:bot(3)+13,t:'mar. Honfleur — Guézenec'},
+].forEach(n=>{
+  el('text',{x:n.x,y:n.y,'text-anchor':'middle','font-family':'EB Garamond,serif','font-style':'italic','font-size':'8.5',fill:'#9a8060'},lG).textContent=n.t;
+});
+
+const tip=document.getElementById('tip');
+for(const p of people){
+  const bx=p.x-W/2,by=gy(p.g);
+  const g=el('g',{style:'cursor:pointer'},nG);
+  el('rect',{x:bx+2,y:by+2,width:W,height:H,rx:RX,fill:'rgba(44,36,22,0.05)'},g);
+  el('rect',{x:bx,y:by,width:W,height:H,rx:RX,fill:fc(p),stroke:sc(p),'stroke-width':'1.3'},g);
+  const ws=p.p.split(' ');
+  let l1,l2;
+  if(ws.length>=3){l1=ws.slice(0,2).join(' ');l2=ws.slice(2).join(' ')+' '+p.n;}
+  else if(ws.length===2){l1=ws[0];l2=ws[1]+' '+p.n;}
+  else{l1=p.p;l2=p.n;}
+  el('text',{x:p.x,y:by+16,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':'9','font-weight':'500',fill:tc(p)},g).textContent=l1;
+  el('text',{x:p.x,y:by+27,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':'9','font-weight':'500',fill:tc(p)},g).textContent=l2;
+  const yr=p.d?`${p.b}–${p.d}`:p.b;
+  el('text',{x:p.x,y:by+40,'text-anchor':'middle','font-family':'EB Garamond,serif','font-style':'italic','font-size':'8.5',fill:uc(p)},g).textContent=yr.length>22?yr.substring(0,21)+'…':yr;
+  const li=p.l.length>22?p.l.substring(0,21)+'…':p.l;
+  el('text',{x:p.x,y:by+52,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':'8',fill:uc(p),opacity:'0.85'},g).textContent=li;
+  if(p.a||p.gill)el('text',{x:bx+W-6,y:by+11,'font-size':'9',fill:p.gill?'#8040a0':'#5a9030','text-anchor':'middle'},g).textContent='✦';
+
+  g.addEventListener('mouseenter',()=>{
+    tip.innerHTML=`<strong>${p.p} ${p.n}</strong><span style="color:#6b5a3e;font-style:italic;display:block">Né(e) : ${p.b}${p.d?'<br>Décédé(e) : '+p.d:''}<br>Lieu : ${p.l}</span><div style="margin-top:6px;border-top:1px solid #c4b890;padding-top:6px">${p.i.replace(/\n/g,'<br>')}</div>`;
+    tip.style.display='block';
+  });
+  g.addEventListener('mousemove',ev=>{
+    tip.style.left=Math.min(ev.clientX+14,window.innerWidth-310)+'px';
+    tip.style.top=Math.max(10,Math.min(ev.clientY-10,window.innerHeight-240))+'px';
+  });
+  g.addEventListener('mouseleave',()=>{tip.style.display='none'});
+}
+</script>
+</body>
+</html>
